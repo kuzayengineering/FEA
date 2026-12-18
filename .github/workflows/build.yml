@@ -23,6 +23,8 @@ jobs:
 
   windows-app:
     runs-on: windows-latest
+    permissions:
+      contents: write                    # to publish releases
     env:
       FEAAPP_SELFTEST_NO_PICTURES: "1"   # the build server has no graphics card
     steps:
@@ -41,15 +43,32 @@ jobs:
           $p = Start-Process -FilePath dist\KuzayFEA\KuzayFEA.exe -ArgumentList "--selftest" -Wait -PassThru
           Get-Content feaapp_selftest.txt
           if ($p.ExitCode -ne 0) { exit 1 }
-      - name: Zip
+      - name: Zip and checksum
         shell: pwsh
-        run: Compress-Archive -Path dist\KuzayFEA -DestinationPath KuzayFEA-Windows.zip
+        run: |
+          Compress-Archive -Path dist\KuzayFEA -DestinationPath KuzayFEA-Windows.zip
+          $h = (Get-FileHash KuzayFEA-Windows.zip -Algorithm SHA256).Hash.ToLower()
+          "$h  KuzayFEA-Windows.zip" | Out-File -Encoding ascii -NoNewline KuzayFEA-Windows.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: KuzayFEA-Windows
           path: KuzayFEA-Windows.zip
-      - name: Publish a release (version tags only)
+      - name: Check the tag matches the app version (version tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $v = python -c "import feaapp; print(feaapp.__version__)"
+          if ("v$v" -ne "${{ github.ref_name }}") {
+            Write-Error "Tag ${{ github.ref_name }} does not match the app version $v in feaapp/__init__.py"
+            exit 1
+          }
+          python packaging/release_notes.py ${{ github.ref_name }} | Out-File -Encoding utf8 release_notes.md
+      - name: Publish the release (version tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: KuzayFEA-Windows.zip
+          name: Kuzay Engineering FEA ${{ github.ref_name }}
+          body_path: release_notes.md
+          files: |
+            KuzayFEA-Windows.zip
+            KuzayFEA-Windows.zip.sha256

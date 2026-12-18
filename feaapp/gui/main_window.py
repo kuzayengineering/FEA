@@ -51,10 +51,20 @@ class MainWindow(QMainWindow):
         self.current = ("none", None)
         self.view_state = dict(field="vm", step=0, scale_text="Auto", clim="auto",
                                edges=False, outline=True)
+        from .update_dialog import Updater
+        self.updater = Updater(self)
         self._build_ui()
+        self.update_auto_check_action()
         self.rebuild_tree()
         self.update_title()
         self.resize(1500, 920)
+        self.updater.startup_check()
+
+    def update_auto_check_action(self):
+        if hasattr(self, "auto_check_act"):
+            self.auto_check_act.blockSignals(True)
+            self.auto_check_act.setChecked(self.updater.auto_on)
+            self.auto_check_act.blockSignals(False)
 
     # ================================================================== UI
     def _build_ui(self):
@@ -132,6 +142,13 @@ class MainWindow(QMainWindow):
             vm.addAction(name.capitalize(), lambda n=name: self.viewer.set_view(n))
         hm = mb.addMenu("&Help")
         hm.addAction("How to use", self.show_help)
+        hm.addSeparator()
+        hm.addAction("Check for updates...", lambda: self.updater.check(manual=True))
+        self.auto_check_act = QAction("Check for updates automatically", self)
+        self.auto_check_act.setCheckable(True)
+        self.auto_check_act.toggled.connect(lambda on: self.updater.set_auto(on))
+        hm.addAction(self.auto_check_act)
+        hm.addSeparator()
         hm.addAction("About", self.show_about)
 
         # ---- left side: logo, tree and properties

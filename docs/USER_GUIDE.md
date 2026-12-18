@@ -86,7 +86,16 @@ This problem scales with yield: doubling Fy doubles the collapse load, so you ca
 - The panel lists the **support reactions** (and checks they balance the loads), **bolt tensions**, and for elastic-plastic runs the **collapse factor**.
 - **Nodal-averaged vs element stress:** the colour plot and "max" use stresses averaged at the nodes. The unaveraged element value is also listed. A big difference between them means the mesh is too coarse there.
 
-## 8. Things it doesn't do (yet)
+## 8. Updates
+
+When the app starts it quietly checks GitHub (at most about once a day) for a newer version. If there is one, it shows what's new and asks:
+
+- **Download**, **Later** or **Skip this version.** Nothing is downloaded unless you say so.
+- Once downloaded and checked against its checksum, it asks again: **Install and restart** or **Not now**. Installing offers to save your study, closes the app, swaps in the new version and restarts it. Only the app's own files (`KuzayFEA.exe` and the `_internal` folder) are replaced; studies you keep in the same folder are left alone. If anything goes wrong, the old version is put back. A record is kept in `update_log.txt`.
+
+You can check by hand with **Help > Check for updates**, and turn the automatic check on or off in the same menu. If the app folder is somewhere Windows protects (such as `C:\Program Files`), the app can't update itself: keep it in a folder like `C:\KuzayFEA` or your Documents.
+
+## 9. Things it doesn't do (yet)
 
 - No buckling, fatigue, fracture, or weld and bolt capacity checks. Check those by hand or code.
 - No friction, no bolt pretension, and no contact between separate parts (touching bodies are welded together).

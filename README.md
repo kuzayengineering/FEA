@@ -16,7 +16,11 @@ See **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)** for how to use it. The same gui
 ## Installing on Windows
 
 **Option A: the ready-to-run app (no Python needed).**
-Every push to GitHub builds the app automatically. On the repository page, open **Actions**, click the latest green **Test and build** run, and download **KuzayFEA-Windows** at the bottom. Unzip it anywhere and run `KuzayFEA.exe`. Version tags (`v0.1.0` and so on) also publish the zip under **Releases**.
+Go to **[Releases](https://github.com/kuzayengineering/FEA/releases)**, download **KuzayFEA-Windows.zip** from the latest release, unzip it to a folder you own (for example `C:\KuzayFEA`), and run `KuzayFEA.exe`. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
+
+The app checks for new releases when it starts and **asks before downloading and before installing** them (Help > Check for updates does it on demand).
+
+Test builds of every push are also under **Actions** (latest green **Test and build** run, **KuzayFEA-Windows** at the bottom).
 
 **Option B: run from this folder.**
 1. Install Python 3.11 or newer from [python.org](https://www.python.org/downloads/). Tick **"Add python.exe to PATH"**.
@@ -49,6 +53,14 @@ It was also run against the original lifting-tee scripts (in `legacy/lifting-tee
 
 **Status:** this is a preliminary engineering tool, not verified commercial software. Before results go into a sealed calculation, confirm the governing cases by hand calculation or in a QA'd package such as ANSYS or Abaqus.
 
+## Publishing a new version
+
+1. Change `__version__` in `feaapp/__init__.py` (for example to `0.2.0`).
+2. Add a `## v0.2.0` section to `CHANGELOG.md`. It becomes the "What's new" text users see.
+3. Commit, then push a matching tag: `git tag v0.2.0` and `git push origin v0.2.0`.
+
+GitHub then runs the checks, builds and self-tests the .exe, and publishes the release with the zip and its checksum. Installed copies offer the update the next time they start.
+
 ## For developers
 
 ```
@@ -68,6 +80,7 @@ pyinstaller packaging/kuzay_fea.spec --noconfirm    # build dist/KuzayFEA/KuzayF
 | `feaapp/solver.py` | Linear and elastic-plastic solvers, lift-off contact, collapse search |
 | `feaapp/results.py`, `report.py`, `render.py`, `charts.py` | Results, PDF report, pictures, charts |
 | `feaapp/study.py`, `units.py` | The saved study file, units and the material library |
+| `feaapp/updates.py`, `gui/update_dialog.py` | Checking for, downloading and installing new versions |
 | `feaapp/gui/` | The window (PySide6 + PyVista) |
 | `examples/` | The lifting tee STEP file and example study |
 | `legacy/lifting-tee/` | The original scripts and result sheets from the first study |

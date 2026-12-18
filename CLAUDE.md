@@ -12,6 +12,8 @@ This repository is **Kuzay Engineering FEA**, a Windows desktop app (Python, PyS
 - Units: everything inside the solver is in the study's units (in-lbf-psi or mm-N-MPa). Stresses are shown in ksi or MPa.
 - Face numbers are Gmsh surface tags. They're stable for the same file and Gmsh version, and supports and loads are saved against them.
 - `.github/workflows/build.yml` runs the tests and builds the Windows .exe with PyInstaller (`packaging/kuzay_fea.spec`). It checks the .exe with `--selftest`.
+- Releases: bump `__version__` in `feaapp/__init__.py`, add a `## vX.Y.Z` section to `CHANGELOG.md`, push tag `vX.Y.Z`. The workflow refuses a tag that doesn't match `__version__`, and publishes `KuzayFEA-Windows.zip` plus `.sha256`, which the in-app updater (`feaapp/updates.py`) looks for by name. Never publish a release without the user's go-ahead.
+- The updater must always ask before downloading and again before installing.
 - `legacy/lifting-tee/` is the original single-purpose toolkit. Keep it for reference; the app replaces it.
 
 ## Ideas not done yet

@@ -19,6 +19,10 @@ def _frozen_setup():
 
 def main():
     _frozen_setup()
+    if "--finish-update" in sys.argv:          # started by the old version to install us
+        from ..updates import finish_update
+        i = sys.argv.index("--finish-update")
+        sys.exit(0 if finish_update(sys.argv[i + 1], int(sys.argv[i + 2])) else 1)
     if "--selftest" in sys.argv:
         from ..selftest import run
         sys.exit(0 if run() else 1)
