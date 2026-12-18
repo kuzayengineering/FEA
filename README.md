@@ -57,9 +57,9 @@ It was also run against the original lifting-tee scripts (in `legacy/lifting-tee
 
 1. Change `__version__` in `feaapp/__init__.py` (for example to `0.2.0`).
 2. Add a `## v0.2.0` section to `CHANGELOG.md`. It becomes the "What's new" text users see.
-3. Commit and push. Then on GitHub: **Releases > Draft a new release**, type the tag `v0.2.0` (choose "Create new tag"), give it a title, and click **Publish release**.
+3. Commit and put the change on the `main` branch.
 
-GitHub then runs the checks, builds and self-tests the .exe, and attaches the zip and its checksum to the release, with the notes from `CHANGELOG.md` (about 15 minutes). Installed copies offer the update the next time they start.
+When `main` holds a version number that has no release yet, GitHub runs the checks, builds and self-tests the .exe, and publishes release `v0.2.0` with the zip, its checksum and the notes from `CHANGELOG.md` (about 15 minutes). Pushing to `main` without changing the version builds and tests but publishes nothing. Installed copies offer the update the next time they start.
 
 ## For developers
 

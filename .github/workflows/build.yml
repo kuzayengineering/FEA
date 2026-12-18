@@ -54,23 +54,42 @@ jobs:
         with:
           name: KuzayFEA-Windows
           path: KuzayFEA-Windows.zip
-      - name: Check the tag matches the app version (releases only)
-        if: github.event_name == 'release'
+      - name: Decide whether to publish a release
+        id: rel
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $v = python -c "import feaapp; print(feaapp.__version__)"
-          if ("v$v" -ne "${{ github.ref_name }}") {
-            Write-Error "Tag ${{ github.ref_name }} does not match the app version $v in feaapp/__init__.py"
-            exit 1
+          $tag = "v$v"
+          $publish = "no"
+          if ("${{ github.event_name }}" -eq "release") {
+            # Someone published a release by hand: its tag must match the app version.
+            if ($tag -ne "${{ github.ref_name }}") {
+              Write-Error "Tag ${{ github.ref_name }} does not match the app version $v in feaapp/__init__.py"
+              exit 1
+            }
+            $publish = "yes"
+          } elseif ("${{ github.event_name }}" -eq "push" -and "${{ github.ref_name }}" -eq "main") {
+            # A new version number on main publishes that version, once.
+            gh api "repos/${{ github.repository }}/releases/tags/$tag" --silent 2>$null
+            if ($LASTEXITCODE -ne 0) { $publish = "yes" } else { Write-Host "$tag is already released" }
+            $global:LASTEXITCODE = 0
           }
-          python packaging/release_notes.py ${{ github.ref_name }} | Out-File -Encoding utf8 release_notes.md
-      - name: Publish the release (releases only)
-        if: github.event_name == 'release'
+          if ($publish -eq "yes") {
+            python packaging/release_notes.py $tag | Out-File -Encoding utf8 release_notes.md
+          }
+          "publish=$publish" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+      - name: Publish the release
+        if: steps.rel.outputs.publish == 'yes'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: Kuzay Engineering FEA ${{ github.ref_name }}
+          tag_name: ${{ steps.rel.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Kuzay Engineering FEA ${{ steps.rel.outputs.tag }}
           body_path: release_notes.md
+          make_latest: "true"
           files: |
             KuzayFEA-Windows.zip
             KuzayFEA-Windows.zip.sha256
