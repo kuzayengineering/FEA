@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+build/
+dist/
+*.npz
+*.log
+feaapp_selftest.txt
+.pytest_cache/

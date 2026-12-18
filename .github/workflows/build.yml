@@ -1,0 +1,53 @@
+name: Test and build
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: System libraries for Gmsh and VTK
+        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libxcursor1 libxinerama1 libxft2 libxrender1 xvfb
+      - run: pip install -r requirements.txt pytest
+      - name: Solver checks against hand calculations
+        run: xvfb-run -a python -m pytest tests -q
+
+  windows-app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - name: Self-test from source
+        run: python -m feaapp --selftest
+      - name: Build KuzayFEA.exe
+        run: pyinstaller packaging/kuzay_fea.spec --noconfirm
+      - name: Self-test the built app
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\KuzayFEA\KuzayFEA.exe -ArgumentList "--selftest" -Wait -PassThru
+          Get-Content feaapp_selftest.txt
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist\KuzayFEA -DestinationPath KuzayFEA-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KuzayFEA-Windows
+          path: KuzayFEA-Windows.zip
+      - name: Publish a release (version tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: KuzayFEA-Windows.zip

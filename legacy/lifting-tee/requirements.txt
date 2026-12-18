@@ -1,0 +1,8 @@
+numpy
+scipy
+matplotlib
+gmsh
+scikit-fem
+pypardiso
+reportlab
+ezdxf

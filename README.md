@@ -1,0 +1,73 @@
+# Kuzay Engineering FEA
+
+![Kuzay Engineering FEA](feaapp/assets/logo.png)
+
+A Windows desktop app for stress analysis of solid parts. Draw the part in any CAD program, save it as a STEP file, open it here, click faces to put on supports and loads, and solve. The results show as colour plots in 3D and go into a PDF report.
+
+- **Geometry:** STEP (also IGES and BREP), in any units. Several bodies in one file are welded together where they touch.
+- **Supports:** fixed, rollers, frictionless and symmetry, bearing on a rigid surface that can lift off, snug bolts that only pull, and elastic (soil or pad) supports.
+- **Loads:** forces, pressures, pin and shackle bearing loads in holes (cosine distribution, with the sideways pull from the shackle ear), and self weight.
+- **Analysis:** linear elastic, and elastic-plastic load-up to collapse (von Mises, twice-elastic-slope collapse load, pass/fail against a required factor such as 5:1).
+- **Elements:** 10-node quadratic tetrahedra, meshed with Gmsh and solved with the PARDISO direct solver.
+- **Results:** stresses, displacements, plastic strain, support reactions with a load-balance check, bolt tensions, the load-deflection curve, and a PDF report.
+
+See **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)** for how to use it. The same guide is under Help > How to use in the app.
+
+## Installing on Windows
+
+**Option A: the ready-to-run app (no Python needed).**
+Every push to GitHub builds the app automatically. On the repository page, open **Actions**, click the latest green **Test and build** run, and download **KuzayFEA-Windows** at the bottom. Unzip it anywhere and run `KuzayFEA.exe`. Version tags (`v0.1.0` and so on) also publish the zip under **Releases**.
+
+**Option B: run from this folder.**
+1. Install Python 3.11 or newer from [python.org](https://www.python.org/downloads/). Tick **"Add python.exe to PATH"**.
+2. Download this repository (green **Code** button > **Download ZIP**) and unzip it.
+3. Double-click **`Install.bat`**. It sets everything up, runs a self-check, and puts a **Kuzay FEA** shortcut on your desktop.
+4. After that, start the app from the shortcut or from **`Start FEA.bat`**.
+
+To check an install is working, run `KuzayFEA.exe --selftest` (or `Start FEA.bat --selftest`). It solves a small cantilever, compares it with beam theory, and writes the result to `feaapp_selftest.txt`.
+
+## Example
+
+**File > Open example > Lifting tee - two-point pick 60 deg** opens the lifting tee from the earlier study: a 45" tee bolted down to a cofferdam wall and picked at holes 1 and 9 with the sling at 60°. It has the flange seat (can lift off), all seven bolts, and the shackle loads. Press Solve.
+
+## How the results have been checked
+
+`tests/test_solver.py` runs automatically on every push. It compares the solver with:
+
+| Check | Expected | Tolerance |
+|---|---|---|
+| Cantilever tip deflection and bending stress | Beam theory (with shear deflection) | 2% and 1% |
+| Strip with a hole in tension | Kt = 2 + (1 - d/W)³ (Heywood) | 4% |
+| Thick ring under internal pressure | Lamé hoop stress and bore growth | 3% and 2% |
+| Plate bolted at both ends, lifted in the middle | Statics balance, equal bolt forces, prying, lift-off | exact / 2% |
+| Bar pulled to collapse | Fy × A | 2% |
+| Clamped cantilever to collapse | Mp/L; the app is about 10% high with 3 elements through the depth (see the user guide on mesh) | +0 to +12% |
+| A part with no sideways support | Reported as "not held in place" | - |
+| Save and reopen a study | Same results | - |
+
+It was also run against the original lifting-tee scripts (in `legacy/lifting-tee`) on the same end-of-tee model at service load: top-of-stem sway 0.0179" (original 0.0185"), bolt B4 6,202 lb (6,054 lb), peak stress 28.3 ksi (28.5 ksi). The reactions balance the applied load exactly. Elastic-plastic, same model: collapse at 4.36 × service with Fy = 36 ksi, which is 40.9 kips at Grade 50 (original 40.3 kips).
+
+**Status:** this is a preliminary engineering tool, not verified commercial software. Before results go into a sealed calculation, confirm the governing cases by hand calculation or in a QA'd package such as ANSYS or Abaqus.
+
+## For developers
+
+```
+python -m venv .venv
+.venv\Scripts\activate            (Windows)   or   source .venv/bin/activate
+pip install -r requirements.txt pytest
+python -m feaapp                  # start the app
+python -m pytest tests            # run the checks
+pyinstaller packaging/kuzay_fea.spec --noconfirm    # build dist/KuzayFEA/KuzayFEA.exe
+```
+
+| Folder or file | What's in it |
+|---|---|
+| `feaapp/geometry.py` | Reading STEP files (Gmsh/OpenCASCADE), face information, meshing |
+| `feaapp/fem.py` | 10-node tetrahedron: shape functions, stiffness, stresses, surface loads |
+| `feaapp/model.py` | Turns supports and loads into restraints, springs and nodal forces |
+| `feaapp/solver.py` | Linear and elastic-plastic solvers, lift-off contact, collapse search |
+| `feaapp/results.py`, `report.py`, `render.py`, `charts.py` | Results, PDF report, pictures, charts |
+| `feaapp/study.py`, `units.py` | The saved study file, units and the material library |
+| `feaapp/gui/` | The window (PySide6 + PyVista) |
+| `examples/` | The lifting tee STEP file and example study |
+| `legacy/lifting-tee/` | The original scripts and result sheets from the first study |
