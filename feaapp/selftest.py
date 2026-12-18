@@ -12,8 +12,20 @@ import time
 import traceback
 
 
-def run(report=True):
-    lines = []
+class _Lines(list):
+    """Collects the self-test lines and prints each one as it comes (so a crash still
+    shows how far it got)."""
+
+    def append(self, text):
+        super().append(text)
+        print(text, flush=True)
+
+
+def run(report=None):
+    if report is None:
+        # build servers have no graphics card: skip the report pictures there
+        report = not os.environ.get("FEAAPP_SELFTEST_NO_PICTURES")
+    lines = _Lines()
     ok = True
     t0 = time.time()
     try:
@@ -70,7 +82,6 @@ def run(report=True):
             f.write(text + "\n")
     except OSError:
         pass
-    print(text)
     return ok
 
 

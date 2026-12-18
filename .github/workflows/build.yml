@@ -23,6 +23,8 @@ jobs:
 
   windows-app:
     runs-on: windows-latest
+    env:
+      FEAAPP_SELFTEST_NO_PICTURES: "1"   # the build server has no graphics card
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
