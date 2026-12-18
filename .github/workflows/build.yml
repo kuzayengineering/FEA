@@ -3,8 +3,9 @@ name: Test and build
 on:
   push:
     branches: [main, "claude/**"]
-    tags: ["v*"]
   pull_request:
+  release:
+    types: [published]     # publishing a release on GitHub builds the app and attaches it
   workflow_dispatch:
 
 jobs:
@@ -53,8 +54,8 @@ jobs:
         with:
           name: KuzayFEA-Windows
           path: KuzayFEA-Windows.zip
-      - name: Check the tag matches the app version (version tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Check the tag matches the app version (releases only)
+        if: github.event_name == 'release'
         shell: pwsh
         run: |
           $v = python -c "import feaapp; print(feaapp.__version__)"
@@ -63,10 +64,11 @@ jobs:
             exit 1
           }
           python packaging/release_notes.py ${{ github.ref_name }} | Out-File -Encoding utf8 release_notes.md
-      - name: Publish the release (version tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish the release (releases only)
+        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.ref_name }}
           name: Kuzay Engineering FEA ${{ github.ref_name }}
           body_path: release_notes.md
           files: |
