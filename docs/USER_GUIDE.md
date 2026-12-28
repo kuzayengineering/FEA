@@ -86,7 +86,28 @@ This problem scales with yield: doubling Fy doubles the collapse load, so you ca
 - The panel lists the **support reactions** (and checks they balance the loads), **bolt tensions**, and for elastic-plastic runs the **collapse factor**.
 - **Nodal-averaged vs element stress:** the colour plot and "max" use stresses averaged at the nodes. The unaveraged element value is also listed. A big difference between them means the mesh is too coarse there.
 
-## 8. Updates
+## 8. Beam calculator (classical beam theory)
+
+For ordinary beams you don't need a 3D model. **File > Beam calculator** (or **Beam calculator** on the toolbar) opens a separate window that uses classical beam theory: the beam-table equations, with no mesh.
+
+1. **Beam:** title, units (US: ft, kips, in; or metric: m, kN, mm) and length. Switching units converts every number already typed.
+2. **Supports:** pin, roller or fixed, at any position from the left end. Simple spans, cantilevers, overhangs, fixed ends, propped cantilevers and continuous beams over several supports all work. Pin and roller act the same here because there are only vertical loads.
+3. **Loads:** point loads, point moments, uniform loads and varying (triangular or trapezoidal) loads over all or part of the beam. **Loads are positive downward** (negative = uplift); **moments are positive clockwise**. Tick the box to add the beam's own weight.
+4. **Section and material:** I-beam/W shape, channel, tee, rectangular tube (HSS), pipe, solid rectangle or round bar, from their dimensions. These ignore fillets and corner radii, so I and S come out a little below the AISC tables (a W12x26 typed from its plate sizes gives I = 201 in⁴ against 204 in the Manual). For exact tabulated values choose **Custom** and type A, Ix, the distances from the centroid to the top and bottom fibres, Zx and the shear area (d·tw).
+5. **Deflection limit:** L/360 by default. Spans are checked against L/limit, cantilevers and overhangs against 2L/limit (IBC Table 1604.3 practice).
+
+Results update as you type:
+
+- Diagrams of the loads, shear, bending moment (sagging positive, plotted up) and deflection.
+- Support reactions (force, and moment at fixed supports), largest sagging and hogging moments, largest shear.
+- Bending stress M·c/I at top and bottom fibres, and shear stress V·Q/(I·b) at the neutral axis, each as a fraction of yield (Fy for bending, Fy/√3 for shear). First-yield moment My = S·Fy and plastic moment Mp = Z·Fy.
+- Deflection of each span and overhang against your limit.
+
+**File > PDF report** makes a calculation sheet with the inputs, section properties, diagrams, results, method and limitations. Beams save as `.feabeam` files.
+
+**What it is not:** a stress and deflection calculation, not an AISC member design check. It doesn't check lateral-torsional buckling, local buckling, web crippling or bearing under concentrated loads, and doesn't apply φ or Ω factors. It ignores shear deformation, which matters for short deep beams (the window warns when the span is under 8 times the depth).
+
+## 9. Updates
 
 When the app starts it quietly checks GitHub (at most about once a day) for a newer version. If there is one, it shows what's new and asks:
 
@@ -95,7 +116,7 @@ When the app starts it quietly checks GitHub (at most about once a day) for a ne
 
 You can check by hand with **Help > Check for updates**, and turn the automatic check on or off in the same menu. If the app folder is somewhere Windows protects (such as `C:\Program Files`), the app can't update itself: keep it in a folder like `C:\KuzayFEA` or your Documents.
 
-## 9. Things it doesn't do (yet)
+## 10. Things it doesn't do (yet)
 
 - No buckling, fatigue, fracture, or weld and bolt capacity checks. Check those by hand or code.
 - No friction, no bolt pretension, and no contact between separate parts (touching bodies are welded together).

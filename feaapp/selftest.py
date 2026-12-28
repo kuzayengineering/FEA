@@ -64,6 +64,7 @@ def run(report=None):
         err = abs(got - 3000) / 3000
         lines.append(f"Cantilever bending stress {got:.1f} (theory 3000.0), error {err:.2%}")
         ok = err < 0.01
+        ok = _beam_check(lines, folder, report) and ok
         if report:
             try:
                 from .report import make_report
@@ -83,6 +84,28 @@ def run(report=None):
     except OSError:
         pass
     return ok
+
+
+def _beam_check(lines, folder, report):
+    """Classical beam calculator: simple span under uniform load, M = wL²/8."""
+    from .beam.model import Beam, BeamSupport, BeamLoad
+    from .beam.solve import solve_beam
+    b = Beam(units="US", length=20, supports=[BeamSupport("pin", 0), BeamSupport("roller", 20)],
+             loads=[BeamLoad("udl", 1.0, 0, 0, 20)], shape="rect", dims=dict(h=12, b=2),
+             self_weight=False)
+    r = solve_beam(b)
+    err = abs(r.M_pos - 50.0) / 50.0
+    lines.append(f"Beam calculator moment {r.M_pos:.3f} kip-ft (theory wL^2/8 = 50.000), "
+                 f"error {err:.2%}")
+    if report:
+        try:
+            from .beam.report import make_beam_report
+            pdf = os.path.join(folder, "beam.pdf")
+            make_beam_report(b, r, pdf)
+            lines.append(f"Beam PDF report written ({os.path.getsize(pdf):,} bytes)")
+        except Exception as e:
+            lines.append(f"Beam PDF report could not be made here: {e}")
+    return err < 1e-6
 
 
 def _save(s, r, folder):

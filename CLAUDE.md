@@ -14,6 +14,7 @@ This repository is **Kuzay Engineering FEA**, a Windows desktop app (Python, PyS
 - `.github/workflows/build.yml` runs the tests and builds the Windows .exe with PyInstaller (`packaging/kuzay_fea.spec`). It checks the .exe with `--selftest`.
 - Releases: bump `__version__` in `feaapp/__init__.py`, add a `## vX.Y.Z` section to `CHANGELOG.md`, commit on the working branch, then push the same commit to `main` (`git push origin HEAD:main`). On a push to `main`, the workflow publishes release `vX.Y.Z` (creating the tag itself) if that release doesn't exist yet. Cloud sessions can't push tags, so this is the way to release. A release published by hand on the website still works if its tag matches `__version__`. The release carries `KuzayFEA-Windows.zip` plus `.sha256`, which the in-app updater (`feaapp/updates.py`) looks for by name. Never publish a release without the user's go-ahead.
 - The updater must always ask before downloading and again before installing.
+- `feaapp/beam/` is the classical beam calculator (separate window, `gui/beam_window.py`). It is exact Euler-Bernoulli theory: nodes only at supports and load points (slope-deflection with fixed-end forces), V and M by statics, deflection by integrating M/EI exactly. Run `tests/test_beam.py` after changing it; it checks against AISC beam-table formulas.
 - `legacy/lifting-tee/` is the original single-purpose toolkit. Keep it for reference; the app replaces it.
 
 ## Ideas not done yet

@@ -10,6 +10,7 @@ A Windows desktop app for stress analysis of solid parts. Draw the part in any C
 - **Analysis:** linear elastic, and elastic-plastic load-up to collapse (von Mises, twice-elastic-slope collapse load, pass/fail against a required factor such as 5:1).
 - **Elements:** 10-node quadratic tetrahedra, meshed with Gmsh and solved with the PARDISO direct solver.
 - **Results:** stresses, displacements, plastic strain, support reactions with a load-balance check, bolt tensions, the load-deflection curve, and a PDF report.
+- **Beam calculator:** for ordinary beams, a separate classical-beam-theory window (no 3D model, no mesh): simple spans, cantilevers, overhangs, fixed ends and continuous beams with point, moment, uniform and varying loads. It gives shear, moment and deflection diagrams, reactions, M·c/I and V·Q/(I·b) stresses and deflection checks, with its own PDF calculation sheet.
 
 See **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)** for how to use it. The same guide is under Help > How to use in the app.
 
@@ -49,6 +50,8 @@ To check an install is working, run `KuzayFEA.exe --selftest` (or `Start FEA.bat
 | A part with no sideways support | Reported as "not held in place" | - |
 | Save and reopen a study | Same results | - |
 
+`tests/test_beam.py` checks the beam calculator against the AISC Manual beam-table formulas: simple span under uniform load (wL²/8, 5wL⁴/384EI), cantilever with a tip load, propped cantilever (3wL/8, wL²/8, 9wL²/128), fixed-fixed beam (wL²/12, wL²/24, wL⁴/384EI), two equal continuous spans (1.25wL interior reaction), end moment on a simple span, triangular load (wL²/9√3), an overhang with a partial load, metric units, self weight, and unit switching. Reactions and fixed-end moments match exactly; peak moments and deflections match to within 0.01% (0.2% for the propped-cantilever deflection, where the table rounds its coefficient to wL⁴/185EI).
+
 It was also run against the original lifting-tee scripts (in `legacy/lifting-tee`) on the same end-of-tee model at service load: top-of-stem sway 0.0179" (original 0.0185"), bolt B4 6,202 lb (6,054 lb), peak stress 28.3 ksi (28.5 ksi). The reactions balance the applied load exactly. Elastic-plastic, same model: collapse at 4.36 × service with Fy = 36 ksi, which is 40.9 kips at Grade 50 (original 40.3 kips).
 
 **Status:** this is a preliminary engineering tool, not verified commercial software. Before results go into a sealed calculation, confirm the governing cases by hand calculation or in a QA'd package such as ANSYS or Abaqus.
@@ -80,6 +83,7 @@ pyinstaller packaging/kuzay_fea.spec --noconfirm    # build dist/KuzayFEA/KuzayF
 | `feaapp/solver.py` | Linear and elastic-plastic solvers, lift-off contact, collapse search |
 | `feaapp/results.py`, `report.py`, `render.py`, `charts.py` | Results, PDF report, pictures, charts |
 | `feaapp/study.py`, `units.py` | The saved study file, units and the material library |
+| `feaapp/beam/`, `gui/beam_window.py` | Classical beam calculator: sections, solution, diagrams, PDF sheet, window |
 | `feaapp/updates.py`, `gui/update_dialog.py` | Checking for, downloading and installing new versions |
 | `feaapp/gui/` | The window (PySide6 + PyVista) |
 | `examples/` | The lifting tee STEP file and example study |

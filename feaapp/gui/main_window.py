@@ -101,6 +101,9 @@ class MainWindow(QMainWindow):
                     a.triggered.connect(lambda _, p=os.path.join(exdir, f): self.open_study(p))
                     ex.addAction(a)
         fm.addSeparator()
+        act("Beam calculator (classical)...", lambda: self.open_beam_calculator(), "Ctrl+B",
+            fm).setIconText("Beam calculator")
+        fm.addSeparator()
         act("PDF report...", self.make_report, "Ctrl+P", fm, bar=False)
         act("Save picture...", self.save_picture, None, fm, bar=False)
         fm.addSeparator()
@@ -826,6 +829,13 @@ class MainWindow(QMainWindow):
         if self.worker is not None and self.worker.isRunning():
             self.worker.cancel()
             self.worker.wait(5000)
+        for w in getattr(self, "_beam_windows", []):
+            try:
+                if w.isVisible() and not w.close():
+                    ev.ignore()
+                    return
+            except RuntimeError:            # already deleted
+                pass
         if self.maybe_save():
             self.viewer.close()
             ev.accept()
@@ -833,6 +843,15 @@ class MainWindow(QMainWindow):
             ev.ignore()
 
     # ================================================================ help
+    def open_beam_calculator(self, path=None):
+        """Classical beam theory in its own window; several can be open at once."""
+        from .beam_window import BeamWindow
+        w = BeamWindow(None, path)
+        self._beam_windows = [b for b in getattr(self, "_beam_windows", []) if b.isVisible()]
+        self._beam_windows.append(w)
+        w.show()
+        return w
+
     def show_help(self):
         d = QDialog(self)
         d.setWindowTitle("How to use")
@@ -864,7 +883,8 @@ class MainWindow(QMainWindow):
         t = QLabel(f"<b>{APP_NAME}</b> version {__version__}<br><br>"
                    "Stress analysis of solid parts from STEP files: 10-node tetrahedral elements, "
                    "linear elastic and elastic-plastic (von Mises) analysis, lift-off contact "
-                   "and bolts.<br><br>"
+                   "and bolts. A separate beam calculator (File menu) uses classical beam theory for "
+                   "ordinary beams.<br><br>"
                    "This is a preliminary engineering tool, not verified commercial software. "
                    "Check governing results by hand or with a QA'd program before they go "
                    "into a sealed calculation.")
