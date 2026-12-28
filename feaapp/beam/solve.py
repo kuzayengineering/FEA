@@ -17,7 +17,7 @@ import numpy as np
 
 from ..units import material_by_name, PSI_PER_MPA, LBF_IN3_PER_KN_M3
 from .model import BEAM_UNITS, SUPPORT_KINDS
-from .sections import props, SectionError
+from .sections import props, SectionError, apply_overrides
 
 # display unit -> internal unit (US: in, kip, ksi;  SI: mm, N, MPa)
 _CONV = {
@@ -79,6 +79,7 @@ class BeamResult:
     Mp: float = 0.0              # plastic moment Z Fy (display moment; 0 if Z unknown)
     span_checks: list = field(default_factory=list)
     warnings: list = field(default_factory=list)
+    factors: dict = field(default_factory=dict)      # load-case factors used, {"D":, "L":}
 
     @property
     def M_max(self):
@@ -127,7 +128,18 @@ def _elem_load(q1, q2, h):
                      h * (3 * q1 + 7 * q2) / 20, -h * h * (2 * q1 + 3 * q2) / 60])
 
 
-def solve_beam(beam, stations=400):
+def solve_beam(beam, factors=None, defl_limit=None, stations=400):
+    """Solve the beam for one combination of the load cases.
+
+    factors: {"D": dead factor, "L": live factor}; default 1 and 1 (service, D + L).
+    defl_limit: the L/limit used for the span deflection checks (default: the total-load
+    limit).
+    """
+    fac = {"D": 1.0, "L": 1.0}
+    if factors:
+        fac.update(factors)
+    if defl_limit is None:
+        defl_limit = beam.defl_limit_total
     us = BEAM_UNITS[beam.units]
     cv = _CONV[beam.units]
     L = float(beam.length) * cv["length"]
@@ -135,7 +147,8 @@ def solve_beam(beam, stations=400):
         raise BeamError("The beam length must be greater than zero.")
     tol = L * 1e-9
     try:
-        sec = props(beam.shape, beam.dims)
+        sec = apply_overrides(props(beam.shape, beam.dims), beam.shape,
+                              getattr(beam, "overrides", {}))
     except SectionError as e:
         raise BeamError(f"Section: {e}")
     E, Fy, gamma = _material(beam)
@@ -163,15 +176,16 @@ def solve_beam(beam, stations=400):
     points, couples, dists = [], [], []        # (x, F up) / (x, C clockwise) / (a, b, q1, q2)
     for i, ld in enumerate(beam.loads):
         what = ld.name or f"Load {i + 1}"
+        k = fac.get(getattr(ld, "case", "L"), 1.0)
         if ld.kind in ("point", "moment"):
             x = float(ld.x) * cv["length"]
             if x < -tol or x > L + tol:
                 raise BeamError(f"{what} at {ld.x:g} {us['length']} is off the beam.")
             x = min(max(x, 0.0), L)
             if ld.kind == "point":
-                points.append((x, -float(ld.value) * cv["force"]))
+                points.append((x, -k * float(ld.value) * cv["force"]))
             else:
-                couples.append((x, float(ld.value) * cv["moment"]))
+                couples.append((x, k * float(ld.value) * cv["moment"]))
         elif ld.kind in ("udl", "linear"):
             a, b = float(ld.x) * cv["length"], float(ld.x2) * cv["length"]
             if a > b:
@@ -183,11 +197,11 @@ def solve_beam(beam, stations=400):
             a, b = max(a, 0.0), min(b, L)
             w1 = float(ld.value) * cv["dist"]
             w2 = (float(ld.value2) if ld.kind == "linear" else float(ld.value)) * cv["dist"]
-            dists.append((a, b, -w1, -w2))
+            dists.append((a, b, -k * w1, -k * w2))
         else:
             raise BeamError(f"Unknown load type '{ld.kind}'.")
     wsec = sec.A * gamma
-    sw = wsec if beam.self_weight else 0.0
+    sw = wsec * fac["D"] if beam.self_weight else 0.0
     if sw:
         dists.append((0.0, L, -sw, -sw))
 
@@ -322,7 +336,8 @@ def solve_beam(beam, stations=400):
     # ---- back to display units
     fl, ff, fm = cv["length"], cv["force"], cv["moment"]
     res = BeamResult(units=beam.units, E=E, Fy=Fy, sec=sec,
-                     self_weight=(sw * 12 * 1000 if beam.units == "US" else sw),
+                     self_weight=((wsec if beam.self_weight else 0.0)
+                                  * (12 * 1000 if beam.units == "US" else 1)),
                      section_weight=(wsec * 12 * 1000 if beam.units == "US" else wsec),
                      x=X / fl, V=V / ff, M=M / fm, y=Y, reactions=[])
     for r in reactions:
@@ -366,7 +381,7 @@ def solve_beam(beam, stations=400):
         d = float(abs(ydisp[m][j]))
         Ls = (b - a) * fl                  # in deflection units (in or mm)
         Leff = 2 * Ls if overhang else Ls
-        lim = Leff / beam.defl_limit if beam.defl_limit > 0 else 0.0
+        lim = Leff / defl_limit if defl_limit > 0 else 0.0
         ratio = (f"{'2L' if overhang else 'L'}/{Leff / d:,.0f}" if d > Leff * 1e-12
                  else "no deflection")
         res.span_checks.append(SpanCheck(label, a, b, b - a, d, float(res.x[m][j]), lim, ratio,
@@ -380,4 +395,5 @@ def solve_beam(beam, stations=400):
                         "shear deformation, which classical beam theory ignores, adds to the "
                         "deflection.")
     res.warnings = warnings
+    res.factors = dict(fac)
     return res

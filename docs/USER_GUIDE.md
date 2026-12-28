@@ -86,26 +86,34 @@ This problem scales with yield: doubling Fy doubles the collapse load, so you ca
 - The panel lists the **support reactions** (and checks they balance the loads), **bolt tensions**, and for elastic-plastic runs the **collapse factor**.
 - **Nodal-averaged vs element stress:** the colour plot and "max" use stresses averaged at the nodes. The unaveraged element value is also listed. A big difference between them means the mesh is too coarse there.
 
-## 8. Beam calculator (classical beam theory)
+## 8. Beam calculator (classical beam theory and AISC 360-16 checks)
 
-For ordinary beams you don't need a 3D model. **File > Beam calculator** (or **Beam calculator** on the toolbar) opens a separate window that uses classical beam theory: the beam-table equations, with no mesh.
+For ordinary beams you don't need a 3D model. **File > Beam calculator** (or **Beam calculator** on the toolbar) opens a separate window that solves the beam with classical beam theory (no mesh) and checks steel members to **AISC 360-16**, LRFD or ASD.
+
+**Inputs**
 
 1. **Beam:** title, units (US: ft, kips, in; or metric: m, kN, mm) and length. Switching units converts every number already typed.
-2. **Supports:** pin, roller or fixed, at any position from the left end. Simple spans, cantilevers, overhangs, fixed ends, propped cantilevers and continuous beams over several supports all work. Pin and roller act the same here because there are only vertical loads.
-3. **Loads:** point loads, point moments, uniform loads and varying (triangular or trapezoidal) loads over all or part of the beam. **Loads are positive downward** (negative = uplift); **moments are positive clockwise**. Tick the box to add the beam's own weight.
-4. **Section and material:** I-beam/W shape, channel, tee, rectangular tube (HSS), pipe, solid rectangle or round bar, from their dimensions. These ignore fillets and corner radii, so I and S come out a little below the AISC tables (a W12x26 typed from its plate sizes gives I = 201 in⁴ against 204 in the Manual). For exact tabulated values choose **Custom** and type A, Ix, the distances from the centroid to the top and bottom fibres, Zx and the shear area (d·tw).
-5. **Deflection limit:** L/360 by default. Spans are checked against L/limit, cantilevers and overhangs against 2L/limit (IBC Table 1604.3 practice).
+2. **Supports:** pin, roller or fixed, at any position from the left end. Simple spans, cantilevers, overhangs, fixed ends, propped cantilevers and continuous beams all work. Supports are taken as braced points.
+3. **Loads:** point loads, point moments, uniform loads and varying (triangular or trapezoidal) loads over all or part of the beam. Enter **service** loads and mark each one **Dead** or **Live**. Loads are positive downward (negative = uplift); moments positive clockwise. The beam's own weight is added as dead load if ticked.
+4. **Section:** I-beam/W shape, channel, tee, rectangular HSS, round HSS/pipe, solid rectangle or round bar, from plate dimensions (no fillets or corner radii). For rolled shapes tick **Use AISC Manual properties** and type the Table 1-1 values (A, Ix, Sx, Zx, Iy, ry, J, Cw, rts, ho, kdes). This matters for **rolled channels**: their sloping flanges make plate-size Iy about 25% too high, which is unconservative for lateral-torsional buckling. For HSS, use the design wall thickness (0.93 × nominal for ERW). **Welded (built-up)** I-shapes use φv = 0.90 in shear (G2.1(b)).
+5. **Design check:** LRFD or ASD, and the load combinations as text, e.g. `1.4D; 1.2D + 1.6L` (LRFD) or `D; D + L` (ASD). Add your own (e.g. a lifting-device combination) the same way.
+6. **Bracing:** at the supports only, at the supports plus listed points (for example `5, 10, 15`), or continuously (a deck on the compression flange; lateral-torsional buckling then doesn't apply). Note that a deck on the top flange doesn't brace the bottom flange where the moment is hogging.
+7. **Bearing lengths** at supports and under point loads, for web local yielding and crippling (I-shapes and channels).
+8. **Deflection limits:** live load L/360 and dead + live L/240 by default; cantilevers and overhangs are compared with 2L.
 
-Results update as you type:
+**Checks** (each with demand, capacity, ratio and the AISC section)
 
-- Diagrams of the loads, shear, bending moment (sagging positive, plotted up) and deflection.
-- Support reactions (force, and moment at fixed supports), largest sagging and hogging moments, largest shear.
-- Bending stress M·c/I at top and bottom fibres, and shear stress V·Q/(I·b) at the neutral axis, each as a fraction of yield (Fy for bending, Fy/√3 for shear). First-yield moment My = S·Fy and plastic moment Mp = Z·Fy.
-- Deflection of each span and overhang against your limit.
+| Check | AISC 360-16 |
+|---|---|
+| Width-to-thickness classes | Table B4.1b |
+| Flexure: yielding, lateral-torsional buckling (Lb, Cb by Eq. F1-1 per unbraced segment; Cb = 1 for an unbraced cantilever tip), flange and web local buckling | F2, F3, F4, F5 (I-shapes, compact/noncompact/slender webs), F2 channels, F7 rectangular HSS, F8 round HSS, F9 tees (flange or stem in compression), F11 solid bars |
+| Shear | G2.1 (rolled I-shapes φ = 1.0), G2.1(b), G3 tees, G4 rectangular HSS, G5 round HSS |
+| Concentrated forces on the web | J10.2 web local yielding, J10.3 web crippling, at supports and point loads |
+| Deflection | live load and dead + live, per span and overhang |
 
-**File > PDF report** makes a calculation sheet with the inputs, section properties, diagrams, results, method and limitations. Beams save as `.feabeam` files.
+Pick a combination above the diagrams to see its shear, moment and deflection; the governing one is shown first. **File > PDF report** makes a calculation sheet with the inputs, design basis, diagrams, reactions for every load case and combination, the full check table, method and limitations. Beams save as `.feabeam` files.
 
-**What it is not:** a stress and deflection calculation, not an AISC member design check. It doesn't check lateral-torsional buckling, local buckling, web crippling or bearing under concentrated loads, and doesn't apply φ or Ω factors. It ignores shear deformation, which matters for short deep beams (the window warns when the span is under 8 times the depth).
+**Not covered:** axial load and combined forces (Chapter H), weak-axis bending, torsion, flange local bending under tension forces (J10.1), web compression buckling and panel zones, stiffeners, connections, fatigue, vibration and ponding. Shear deformation is ignored (the window warns when the span is under 8 times the depth). Aluminum, stainless steel and Custom sections get stresses and deflections but no AISC member check.
 
 ## 9. Updates
 

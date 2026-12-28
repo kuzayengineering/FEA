@@ -174,3 +174,31 @@ def props(shape, dims):
     Z = q_up + (q_up - q_total)
     return SectionProps(A, I, depth, depth - ybar, ybar, Z, Q / (I * b),
                         "at the neutral axis, VQ/(Ib)")
+
+
+# ---- AISC Manual properties typed by the user, replacing the plate-dimension values
+# (key, label, power of the section length unit)
+OVERRIDE_KEYS = [("A", "Area A", 2), ("Ix", "Ix", 4), ("Sx", "Sx", 3), ("Zx", "Zx", 3),
+                 ("Iy", "Iy", 4), ("ry", "ry", 1), ("J", "J", 4), ("Cw", "Cw", 6),
+                 ("rts", "rts", 1), ("ho", "ho", 1), ("kdes", "k (design)", 1)]
+OVERRIDE_SHAPES = ("ibeam", "channel", "tube", "pipe")
+
+
+def active_overrides(shape, ov):
+    """The overrides that apply: only for doubly symmetric rolled shapes, values > 0."""
+    if shape not in OVERRIDE_SHAPES or not ov:
+        return {}
+    return {k: float(v) for k, v in ov.items() if v and float(v) > 0}
+
+
+def apply_overrides(sec, shape, ov):
+    ov = active_overrides(shape, ov)
+    if "A" in ov:
+        sec.A = ov["A"]
+    if "Ix" in ov:
+        sec.I = ov["Ix"]
+    if "Sx" in ov:
+        sec.c_top = sec.c_bot = sec.I / ov["Sx"]
+    if "Zx" in ov:
+        sec.Z = ov["Zx"]
+    return sec

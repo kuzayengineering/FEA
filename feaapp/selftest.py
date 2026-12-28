@@ -101,7 +101,7 @@ def _beam_check(lines, folder, report):
         try:
             from .beam.report import make_beam_report
             pdf = os.path.join(folder, "beam.pdf")
-            make_beam_report(b, r, pdf)
+            make_beam_report(b, None, pdf)
             lines.append(f"Beam PDF report written ({os.path.getsize(pdf):,} bytes)")
         except Exception as e:
             lines.append(f"Beam PDF report could not be made here: {e}")
